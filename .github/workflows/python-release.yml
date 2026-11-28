@@ -1,0 +1,100 @@
+name: Python release
+
+# Reusable workflow. A project enables it with
+#   .github/workflows/release.yml:
+#     jobs:
+#       release:
+#         uses: northis/.github/.github/workflows/python-release.yml@main
+#
+# Version source of truth is the git tag. Nothing to bump by hand.
+on:
+  workflow_call:
+    inputs:
+      bump:
+        description: "minor | patch | major"
+        type: string
+        default: minor
+      prefix:
+        description: "Tag prefix."
+        type: string
+        default: v
+      test:
+        description: "Install the package and run pytest before releasing."
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # github.ref_name is the caller's branch, because the github context
+          # belongs to the caller even inside a reusable workflow.
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: v
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump }}
+          PREFIX: ${{ inputs.prefix }}
+        run: |
+          set -euo pipefail
+          last=$(git tag --list "${PREFIX}[0-9]*" --sort=-v:refname | head -n1)
+          last=${last:-${PREFIX}0.0.0}
+          IFS=. read -r major minor patch <<< "${last#"$PREFIX"}"
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+            *) echo "::error::bump must be major, minor or patch"; exit 1 ;;
+          esac
+          echo "tag=${PREFIX}${major}.${minor}.${patch}" >> "$GITHUB_OUTPUT"
+          echo "last ${last} -> next ${PREFIX}${major}.${minor}.${patch}"
+
+      - uses: actions/setup-python@v5
+        if: inputs.test
+        with:
+          python-version: "3.12"
+
+      - name: Test
+        if: inputs.test
+        run: |
+          set -euo pipefail
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -e . pytest
+          if [ -d tests ]; then pytest -q; else echo "no tests/ directory"; fi
+
+      - name: Bump version file
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -f pyproject.toml ] && grep -qE '^version = ' pyproject.toml; then
+            sed -i -E "s/^version = \".*\"/version = \"${TAG#v}\"/" pyproject.toml
+            if ! git diff --quiet -- pyproject.toml; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -am "chore(release): ${TAG} [skip ci]"
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            fi
+          fi
+
+      - name: Tag and release
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" --generate-notes --title "$TAG"
