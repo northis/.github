@@ -56,17 +56,33 @@ created by the release is skipped by CI so it cannot loop.
   or services that the release runner cannot provide).
 - Turning it off: delete the caller file. Nothing else changes.
 
+## Skills
+
+`skills/<name>/SKILL.md`, one folder per skill, named `northis-` so they sort
+together.
+
+- `northis-new-feature` — how to work on a feature in these repositories and how
+  the release that follows it is written and pushed.
+
+Install into every agent on this machine, globally:
+
+```bash
+npx skills add northis/.github --skill northis-new-feature -g -y
+```
+
+One agent only, this project only: drop `-g` and add `-a claude-code` (or
+`opencode`, `cursor`, `codex`). `npx skills list` shows what is installed and
+`npx skills update` pulls changes from this repository.
+
 ## AGENTS.md in each project
+
+The full rules live in the skill above. A project's `AGENTS.md` only carries the
+part an agent must know even when the skill was not invoked:
 
 ```markdown
 ## Releases
-Do not edit versions or tags. When work is finished, commit and push to
-`master` without asking — CI bumps the minor version, tags and publishes a
-GitHub Release.
-
-Before that final push, write `RELEASE_NOTES.md` at the repo root: 3-6 short
-bullets on what changed. The release uses it as the release body and deletes it
-in the release commit. Missing file means GitHub's generated notes.
+Do not edit versions or tags. CI releases on push to the default branch.
+Release notes come from `RELEASE_NOTES.md`; see `northis-new-feature`.
 ```
 
 ## Pinning
