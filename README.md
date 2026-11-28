@@ -29,11 +29,12 @@ covered if and only if it contains this file.
 On every push to the default branch:
 
 1. Reads the last tag matching `v*` and computes the next version.
-2. Runs `pip install -e . && pytest` when the project has a `pyproject.toml`.
-3. Writes the new version into `pyproject.toml`, commits it as
-   `chore(release): vX.Y.Z [skip ci]`.
-4. Tags the commit, pushes the tag, creates a GitHub Release with generated
-   release notes.
+2. Runs `python -m pytest` when `tests/` exists, installing the project
+   (`pyproject.toml`) or its `requirements*.txt`.
+3. Writes the new version into `pyproject.toml` and deletes `RELEASE_NOTES.md`,
+   committing both as `chore(release): vX.Y.Z [skip ci]`.
+4. Tags the commit, pushes the tag, creates a GitHub Release whose body is
+   `RELEASE_NOTES.md`, or GitHub's generated notes when that file is absent.
 
 The git tag is the source of truth. Nothing is bumped by hand, and a commit
 created by the release is skipped by CI so it cannot loop.
@@ -57,12 +58,15 @@ created by the release is skipped by CI so it cannot loop.
 
 ## AGENTS.md in each project
 
-Two lines, so an agent never bumps a version by hand:
-
 ```markdown
 ## Releases
-Do not edit versions, tags or CHANGELOG entries. CI releases on push to the
-default branch: minor bump, tag, GitHub Release. Just commit and push.
+Do not edit versions or tags. When work is finished, commit and push to
+`master` without asking — CI bumps the minor version, tags and publishes a
+GitHub Release.
+
+Before that final push, write `RELEASE_NOTES.md` at the repo root: 3-6 short
+bullets on what changed. The release uses it as the release body and deletes it
+in the release commit. Missing file means GitHub's generated notes.
 ```
 
 ## Pinning

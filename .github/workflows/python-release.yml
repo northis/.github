@@ -66,6 +66,15 @@ jobs:
           echo "tag=${PREFIX}${major}.${minor}.${patch}" >> "$GITHUB_OUTPUT"
           echo "last ${last} -> next ${PREFIX}${major}.${minor}.${patch}"
 
+      - name: Read release notes
+        id: notes
+        run: |
+          if [ -f RELEASE_NOTES.md ]; then
+            # Copy out of the workspace: the file is deleted in the release commit.
+            cp RELEASE_NOTES.md "$RUNNER_TEMP/release-notes.md"
+            echo "file=$RUNNER_TEMP/release-notes.md" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v6
         if: inputs.test
         with:
@@ -85,25 +94,36 @@ jobs:
           fi
           if [ -d tests ]; then python -m pytest -q; else echo "no tests/ directory"; fi
 
-      - name: Bump version file
+      - name: Commit version bump
         env:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           set -euo pipefail
+          changed=0
           if [ -f pyproject.toml ] && grep -qE '^version = ' pyproject.toml; then
             sed -i -E "s/^version = \".*\"/version = \"${TAG#v}\"/" pyproject.toml
-            if ! git diff --quiet -- pyproject.toml; then
-              git commit -am "chore(release): ${TAG} [skip ci]"
-              git push origin "HEAD:${GITHUB_REF_NAME}"
-            fi
+            if ! git diff --quiet -- pyproject.toml; then changed=1; fi
+          fi
+          if [ -f RELEASE_NOTES.md ]; then
+            git rm -q RELEASE_NOTES.md
+            changed=1
+          fi
+          if [ "$changed" = 1 ]; then
+            git commit -am "chore(release): ${TAG} [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
       - name: Tag and release
         env:
           TAG: ${{ steps.v.outputs.tag }}
+          NOTES: ${{ steps.notes.outputs.file }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git tag -a "$TAG" -m "$TAG"
           git push origin "$TAG"
-          gh release create "$TAG" --generate-notes --title "$TAG"
+          if [ -n "$NOTES" ]; then
+            gh release create "$TAG" --title "$TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
