@@ -34,12 +34,17 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # github.ref_name is the caller's branch, because the github context
           # belongs to the caller even inside a reusable workflow.
           ref: ${{ github.ref_name }}
           fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Compute next version
         id: v
@@ -88,8 +93,6 @@ jobs:
           if [ -f pyproject.toml ] && grep -qE '^version = ' pyproject.toml; then
             sed -i -E "s/^version = \".*\"/version = \"${TAG#v}\"/" pyproject.toml
             if ! git diff --quiet -- pyproject.toml; then
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git commit -am "chore(release): ${TAG} [skip ci]"
               git push origin "HEAD:${GITHUB_REF_NAME}"
             fi
