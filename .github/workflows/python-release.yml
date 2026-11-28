@@ -71,7 +71,13 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install -q --upgrade pip
-          python -m pip install -q -e . pytest
+          if [ -f pyproject.toml ]; then
+            python -m pip install -q -e . pytest
+          else
+            if [ -f requirements.txt ]; then python -m pip install -q -r requirements.txt; fi
+            if [ -f requirements-dev.txt ]; then python -m pip install -q -r requirements-dev.txt; fi
+            python -m pip install -q pytest
+          fi
           if [ -d tests ]; then pytest -q; else echo "no tests/ directory"; fi
 
       - name: Bump version file
