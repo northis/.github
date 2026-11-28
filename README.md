@@ -81,8 +81,9 @@ part an agent must know even when the skill was not invoked:
 
 ```markdown
 ## Releases
-Do not edit versions or tags. CI releases on push to the default branch.
-Release notes come from `RELEASE_NOTES.md`; see `northis-new-feature`.
+Do not edit versions or tags: CI releases on push to the default branch. When
+work is finished, write `RELEASE_NOTES.md` (3-6 user-facing bullets), commit and
+push without asking; the release uses the file as its body and deletes it.
 ```
 
 ## Pinning

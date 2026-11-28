@@ -26,7 +26,8 @@ back to GitHub's generated notes, so always write it.
      --jq '[.[] | select(.body != "" and (.body | contains("**Full Changelog**") | not))][0].tag_name'
    ```
 
-   No such release: use the first tag.
+   No release has hand-written notes yet: use the latest release. No releases at
+   all: the whole history.
 2. Read what changed since the base: `git log --no-merges --oneline <base>..HEAD`
    and `git diff --stat <base>..HEAD`.
 3. Write `RELEASE_NOTES.md`:
