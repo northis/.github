@@ -18,7 +18,7 @@ permissions:
   contents: write
 jobs:
   release:
-    uses: northis/.github/.github/workflows/python-release.yml@main
+    uses: northis/.github/.github/workflows/python-release.yml@master
 ```
 
 That file *is* the registration. No list to maintain anywhere else: a project is
@@ -46,7 +46,7 @@ created by the release is skipped by CI so it cannot loop.
   ```yaml
   jobs:
     release:
-      uses: northis/.github/.github/workflows/python-release.yml@main
+      uses: northis/.github/.github/workflows/python-release.yml@master
       with:
         bump: patch        # or major
   ```
@@ -67,6 +67,6 @@ default branch: minor bump, tag, GitHub Release. Just commit and push.
 
 ## Pinning
 
-`@main` means every project picks up the latest version of the workflow
+`@master` means every project picks up the latest version of the workflow
 immediately. If the shared workflow ever breaks everything at once, switch the
 projects to `@v1` and move that tag deliberately.
